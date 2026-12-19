@@ -47,6 +47,7 @@
     .control-row { margin-bottom: 12px; }
     .control-row label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; color: #d0d5e2; }
     input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    input[type="range"]:disabled { opacity: 0.35; cursor: not-allowed; }
     select {
       width: 100%; padding: 10px; border-radius: 8px; background: #11131a;
       color: var(--text); border: 1px solid var(--border); font-size: 13px;
@@ -83,35 +84,35 @@
   <div class="container">
     <header>
       <h1>1000 <span>knives</span></h1>
-      <p>High-Speed Frame Interleaver &amp; Audio Chopper (Mobile Optimized)</p>
+      <p>Video &amp; Image Frame Interleaver / Audio Chopper</p>
     </header>
 
-    <!-- Step 1: Video Inputs -->
+    <!-- Step 1: Media Inputs -->
     <div class="card">
-      <div class="card-title">1. Load Videos</div>
+      <div class="card-title">1. Load Videos or Images</div>
       <div class="grid-2">
         <div class="upload-box">
-          <label for="fileA">Video A (Base)</label>
-          <input type="file" id="fileA" accept="video/*" />
+          <label for="fileA">Slot A (Base - Video/Image)</label>
+          <input type="file" id="fileA" accept="video/*,image/*" />
           <div class="meta-info" id="infoA">No file selected</div>
         </div>
         <div class="upload-box">
-          <label for="fileB">Video B (Alt)</label>
-          <input type="file" id="fileB" accept="video/*" />
+          <label for="fileB">Slot B (Alt - Video/Image)</label>
+          <input type="file" id="fileB" accept="video/*,image/*" />
           <div class="meta-info" id="infoB">No file selected</div>
         </div>
         <div class="upload-box">
-          <label for="fileC">Video C (Optional)</label>
-          <input type="file" id="fileC" accept="video/*" />
+          <label for="fileC">Slot C (Optional)</label>
+          <input type="file" id="fileC" accept="video/*,image/*" />
           <div class="meta-info" id="infoC">Optional</div>
         </div>
         <div class="upload-box">
-          <label for="fileD">Video D (Optional)</label>
-          <input type="file" id="fileD" accept="video/*" />
+          <label for="fileD">Slot D (Optional)</label>
+          <input type="file" id="fileD" accept="video/*,image/*" />
           <div class="meta-info" id="infoD">Optional</div>
         </div>
       </div>
-      <div class="warn">※スマホでは短い動画（数秒〜15秒程度）を選ぶと動作が軽くなります</div>
+      <div class="warn">※動画・画像どちらも混在OK。動画は短いもの（数秒〜15秒程度）を選ぶと軽量です。</div>
     </div>
 
     <!-- Step 2: Trim & Sync Settings -->
@@ -146,19 +147,19 @@
 
       <div class="grid-2">
         <div class="control-row">
-          <label><span>Start Offset A (sec)</span><strong id="startAVal">0.0s</strong></label>
+          <label><span>Start Offset A (動画のみ)</span><strong id="startAVal">0.0s</strong></label>
           <input type="range" id="startA" min="0" max="30" step="0.1" value="0" />
         </div>
         <div class="control-row">
-          <label><span>Start Offset B (sec)</span><strong id="startBVal">0.0s</strong></label>
+          <label><span>Start Offset B (動画のみ)</span><strong id="startBVal">0.0s</strong></label>
           <input type="range" id="startB" min="0" max="30" step="0.1" value="0" />
         </div>
         <div class="control-row">
-          <label><span>Start Offset C (sec)</span><strong id="startCVal">0.0s</strong></label>
+          <label><span>Start Offset C (動画のみ)</span><strong id="startCVal">0.0s</strong></label>
           <input type="range" id="startC" min="0" max="30" step="0.1" value="0" />
         </div>
         <div class="control-row">
-          <label><span>Start Offset D (sec)</span><strong id="startDVal">0.0s</strong></label>
+          <label><span>Start Offset D (動画のみ)</span><strong id="startDVal">0.0s</strong></label>
           <input type="range" id="startD" min="0" max="30" step="0.1" value="0" />
         </div>
       </div>
@@ -186,8 +187,8 @@
         <label><span>Audio Chop Mode</span></label>
         <select id="audioMode">
           <option value="chop">Sync Audio Chop (Micro-Fade)</option>
-          <option value="baseA">Keep Video A Audio Only</option>
-          <option value="mute">Mute Audio (最軽量)</option>
+          <option value="baseA">Keep Slot A Audio Only</option>
+          <option value="mute">Mute Audio (最軽量・画像のみ時推奨)</option>
         </select>
       </div>
     </div>
@@ -195,7 +196,7 @@
     <!-- Step 3: Render & Export -->
     <div class="card">
       <div class="card-title">3. Render &amp; Export</div>
-      <button class="btn-primary" id="renderBtn" disabled>Load Video A &amp; B to Start</button>
+      <button class="btn-primary" id="renderBtn" disabled>Load Slot A &amp; B to Start</button>
       <div class="status" id="statusText" style="margin-top:10px;"></div>
 
       <div class="preview-area" style="margin-top:12px;">
@@ -208,7 +209,8 @@
 
   <script>
     const slots = ['A', 'B', 'C', 'D'];
-    const videos = {};
+    // mediaItems[s] = { type: 'video' | 'image', el: HTMLVideoElement | HTMLImageElement, duration: number }
+    const mediaItems = {};
     const audioBuffers = {};
     let audioCtx = null;
 
@@ -235,11 +237,11 @@
     }
 
     function updateCanvasSize() {
-      const vid = videos['A'];
-      if (!vid) return;
+      const item = mediaItems['A'];
+      if (!item) return;
       const maxDim = parseInt(resolutionMode.value, 10);
-      const w = vid.videoWidth || 360;
-      const h = vid.videoHeight || 640;
+      const w = item.type === 'video' ? (item.el.videoWidth || 360) : (item.el.naturalWidth || 360);
+      const h = item.type === 'video' ? (item.el.videoHeight || 640) : (item.el.naturalHeight || 640);
       const scale = Math.min(1, maxDim / Math.max(w, h));
       canvas.width = Math.max(2, Math.round((w * scale) / 2) * 2);
       canvas.height = Math.max(2, Math.round((h * scale) / 2) * 2);
@@ -262,62 +264,75 @@
         const info = document.getElementById(`info${s}`);
         info.textContent = 'Loading...';
 
-        // 以前の動画要素があれば削除
-        if (videos[s]) {
-          hiddenVideoContainer.removeChild(videos[s]);
+        // 以前の動画要素があればDOMから削除
+        if (mediaItems[s] && mediaItems[s].type === 'video') {
+          hiddenVideoContainer.removeChild(mediaItems[s].el);
         }
 
         const url = URL.createObjectURL(file);
-        const vid = document.createElement('video');
-        vid.src = url;
-        vid.muted = true;
-        vid.playsInline = true;
-        vid.setAttribute('playsinline', '');
-        vid.setAttribute('webkit-playsinline', '');
-        vid.preload = 'auto';
+        const isImage = file.type.startsWith('image/');
 
-        // DOMに追加してデコーダーを有効化
-        hiddenVideoContainer.appendChild(vid);
+        if (isImage) {
+          const img = new Image();
+          img.src = url;
+          await new Promise((res) => {
+            img.onload = () => res();
+            img.onerror = () => res();
+          });
 
-        await new Promise((res) => {
-          const onReady = () => {
-            vid.removeEventListener('loadeddata', onReady);
-            vid.removeEventListener('error', onReady);
-            res();
-          };
-          vid.addEventListener('loadeddata', onReady);
-          vid.addEventListener('error', onReady);
-          vid.load();
-        });
+          mediaItems[s] = { type: 'image', el: img, duration: 0 };
+          audioBuffers[s] = null;
+          info.textContent = `[画像] ${file.name.slice(0, 14)} (${img.naturalWidth}x${img.naturalHeight})`;
+          range.disabled = true;
+          label.textContent = 'N/A (画像)';
+        } else {
+          const vid = document.createElement('video');
+          vid.src = url;
+          vid.muted = true;
+          vid.playsInline = true;
+          vid.setAttribute('playsinline', '');
+          vid.setAttribute('webkit-playsinline', '');
+          vid.preload = 'auto';
 
-        // スマホ向け：一度一瞬だけ再生→停止してデコーダーをウォームアップ
-        try {
-          await vid.play();
-          vid.pause();
-          vid.currentTime = 0;
-        } catch (err) {
-          // 自動再生ブロックされても続行
+          hiddenVideoContainer.appendChild(vid);
+
+          await new Promise((res) => {
+            const onReady = () => {
+              vid.removeEventListener('loadeddata', onReady);
+              vid.removeEventListener('error', onReady);
+              res();
+            };
+            vid.addEventListener('loadeddata', onReady);
+            vid.addEventListener('error', onReady);
+            vid.load();
+          });
+
+          try {
+            await vid.play();
+            vid.pause();
+            vid.currentTime = 0;
+          } catch (err) {}
+
+          mediaItems[s] = { type: 'video', el: vid, duration: vid.duration || 0 };
+          range.disabled = false;
+          label.textContent = `${parseFloat(range.value).toFixed(1)}s`;
+          info.textContent = `[動画] ${file.name.slice(0, 14)} (${(vid.duration || 0).toFixed(1)}s)`;
+
+          if (document.getElementById('audioMode').value !== 'mute' && file.size < 25 * 1024 * 1024) {
+            try {
+              if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+              const arrBuf = await file.arrayBuffer();
+              audioBuffers[s] = await audioCtx.decodeAudioData(arrBuf);
+            } catch (err) {
+              audioBuffers[s] = null;
+              info.textContent += ' (音声スキップ)';
+            }
+          } else {
+            audioBuffers[s] = null;
+          }
         }
-
-        videos[s] = vid;
-        info.textContent = `${file.name.slice(0, 14)} (${(vid.duration || 0).toFixed(1)}s)`;
 
         if (s === 'A') updateCanvasSize();
-
-        // 音声デコードは失敗しても落ちないように保護（25MB超はスキップ）
-        if (document.getElementById('audioMode').value !== 'mute' && file.size < 25 * 1024 * 1024) {
-          try {
-            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            const arrBuf = await file.arrayBuffer();
-            audioBuffers[s] = await audioCtx.decodeAudioData(arrBuf);
-          } catch (err) {
-            audioBuffers[s] = null;
-            info.textContent += ' (音声スキップ)';
-          }
-        } else {
-          audioBuffers[s] = null;
-        }
-
         updateMaxOffsets();
         checkReady();
       });
@@ -326,8 +341,9 @@
     function updateMaxOffsets() {
       const dur = parseFloat(durationRange.value);
       slots.forEach(s => {
-        if (videos[s] && videos[s].duration) {
-          const maxStart = Math.max(0, videos[s].duration - dur);
+        const item = mediaItems[s];
+        if (item && item.type === 'video' && item.duration) {
+          const maxStart = Math.max(0, item.duration - dur);
           const slider = document.getElementById(`start${s}`);
           slider.max = maxStart.toFixed(1);
           if (parseFloat(slider.value) > maxStart) {
@@ -339,13 +355,13 @@
     }
 
     function checkReady() {
-      if (videos['A'] && videos['B']) {
+      if (mediaItems['A'] && mediaItems['B']) {
         renderBtn.disabled = false;
         renderBtn.textContent = 'Generate 1000 knives Video';
       }
     }
 
-    // デコード完了までしっかり待つシーク関数（スマホ向けタイムアウト800ms）
+    // デコード完了までしっかり待つシーク関数（動画のみ実行）
     function seekVideo(vid, time) {
       return new Promise((resolve) => {
         const clamped = Math.min(time, Math.max(0, (vid.duration || 1) - 0.05));
@@ -420,10 +436,12 @@
       const offsets = {};
       slots.forEach(s => { offsets[s] = parseFloat(document.getElementById(`start${s}`).value); });
 
+      let hasAnyAudio = false;
       for (let f = 0; f < seq.length; f++) {
         const key = mode === 'baseA' ? 'A' : seq[f];
         const srcBuf = audioBuffers[key];
         if (!srcBuf) continue;
+        hasAnyAudio = true;
 
         const srcStartSample = Math.floor((offsets[key] + f / fps) * sampleRate);
         const dstStartSample = f * frameSamples;
@@ -442,7 +460,7 @@
           }
         }
       }
-      return outBuf;
+      return hasAnyAudio ? outBuf : null;
     }
 
     renderBtn.addEventListener('click', async () => {
@@ -451,15 +469,17 @@
       downloadLink.style.display = 'none';
       canvas.style.display = 'block';
 
-      const activeKeys = slots.filter(s => Boolean(videos[s]));
+      const activeKeys = slots.filter(s => Boolean(mediaItems[s]));
 
-      // クリック操作に紐付けて全動画を一度ウォームアップ
-      statusText.textContent = '動画を準備中...';
+      // 動画スロットのみクリック操作に紐付けてウォームアップ
+      statusText.textContent = 'メディアを準備中...';
       for (const k of activeKeys) {
-        try {
-          await videos[k].play();
-          videos[k].pause();
-        } catch (e) {}
+        if (mediaItems[k].type === 'video') {
+          try {
+            await mediaItems[k].el.play();
+            mediaItems[k].el.pause();
+          } catch (e) {}
+        }
       }
 
       const fps = parseInt(fpsMode.value, 10);
@@ -511,7 +531,6 @@
         recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType }));
       });
 
-      // スマホでのMP4書き出し安定化のため100msごとにチャンク出力
       recorder.start(100);
       if (audioSource) audioSource.start();
 
@@ -520,13 +539,15 @@
       for (let f = 0; f < totalFrames; f++) {
         const frameStartPerf = performance.now();
         const key = seq[f];
-        const vid = videos[key];
-        const targetTime = offsets[key] + (f / fps);
+        const item = mediaItems[key];
 
-        await seekVideo(vid, targetTime);
+        if (item.type === 'video') {
+          const targetTime = offsets[key] + (f / fps);
+          await seekVideo(item.el, targetTime);
+        }
 
-        const vw = vid.videoWidth || canvas.width;
-        const vh = vid.videoHeight || canvas.height;
+        const vw = item.type === 'video' ? (item.el.videoWidth || canvas.width) : (item.el.naturalWidth || canvas.width);
+        const vh = item.type === 'video' ? (item.el.videoHeight || canvas.height) : (item.el.naturalHeight || canvas.height);
         const scale = Math.max(canvas.width / vw, canvas.height / vh);
         const dw = vw * scale;
         const dh = vh * scale;
@@ -535,7 +556,7 @@
 
         ctx.fillStyle = '#000';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(vid, dx, dy, dw, dh);
+        ctx.drawImage(item.el, dx, dy, dw, dh);
 
         statusText.textContent = `レンダリング中: ${f + 1} / ${totalFrames} (${Math.round(((f + 1) / totalFrames) * 100)}%)`;
 
