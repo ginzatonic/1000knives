@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FrameChop - 1/24s Frame Interleaver & Audio Chopper</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>1000 knives - Frame Interleaver & Audio Chopper</title>
   <style>
     :root {
       --bg: #0d0e12;
@@ -17,77 +17,78 @@
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body {
-      margin: 0; padding: 20px; background: var(--bg); color: var(--text);
+      margin: 0; padding: 14px; background: var(--bg); color: var(--text);
       display: flex; flex-direction: column; align-items: center; min-height: 100vh;
     }
     .container { width: 100%; max-width: 720px; }
-    header { text-align: center; margin-bottom: 24px; }
-    header h1 { margin: 0; font-size: 28px; letter-spacing: 1px; }
+    header { text-align: center; margin-bottom: 18px; }
+    header h1 { margin: 0; font-size: 28px; letter-spacing: 2px; text-transform: uppercase; }
     header h1 span { color: var(--accent); }
-    header p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+    header p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
 
     .card {
       background: var(--card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 18px; margin-bottom: 16px;
+      border-radius: 14px; padding: 16px; margin-bottom: 14px;
     }
-    .card-title { font-size: 14px; font-weight: 700; color: var(--cyan); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .card-title { font-size: 13px; font-weight: 700; color: var(--cyan); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
 
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
 
     .upload-box {
-      border: 2px dashed var(--border); border-radius: 10px; padding: 14px;
+      border: 2px dashed var(--border); border-radius: 10px; padding: 12px;
       text-align: center; transition: 0.2s; background: #11131a;
     }
     .upload-box:hover { border-color: var(--accent); }
-    .upload-box label { display: block; font-weight: 600; margin-bottom: 8px; cursor: pointer; }
+    .upload-box label { display: block; font-weight: 600; margin-bottom: 6px; cursor: pointer; font-size: 14px; }
     .upload-box input[type="file"] { width: 100%; font-size: 12px; color: var(--muted); }
-    .meta-info { font-size: 12px; color: var(--muted); margin-top: 8px; min-height: 18px; }
+    .meta-info { font-size: 11px; color: var(--muted); margin-top: 6px; min-height: 16px; word-break: break-all; }
 
-    .control-row { margin-bottom: 14px; }
-    .control-row label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; color: #d0d5e2; }
+    .control-row { margin-bottom: 12px; }
+    .control-row label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; color: #d0d5e2; }
     input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
     select {
       width: 100%; padding: 10px; border-radius: 8px; background: #11131a;
-      color: var(--text); border: 1px solid var(--border); font-size: 14px;
+      color: var(--text); border: 1px solid var(--border); font-size: 13px;
     }
 
     .btn-primary {
-      width: 100%; padding: 16px; border: none; border-radius: 12px;
-      background: var(--accent); color: white; font-size: 16px; font-weight: 700;
+      width: 100%; padding: 15px; border: none; border-radius: 12px;
+      background: var(--accent); color: white; font-size: 15px; font-weight: 700;
       cursor: pointer; transition: 0.2s; letter-spacing: 0.5px;
     }
-    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); transform: translateY(-1px); }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
     .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .preview-area {
       display: flex; flex-direction: column; align-items: center; gap: 12px;
     }
     canvas {
-      max-width: 100%; max-height: 360px; background: #000;
+      max-width: 100%; max-height: 320px; background: #000;
       border-radius: 10px; border: 1px solid var(--border);
     }
     video#resultVideo {
-      width: 100%; max-height: 400px; border-radius: 10px; background: #000; display: none;
+      width: 100%; max-height: 360px; border-radius: 10px; background: #000; display: none;
     }
     .download-btn {
       display: none; width: 100%; padding: 14px; text-align: center;
       background: var(--cyan); color: #000; font-weight: 700; border-radius: 10px;
-      text-decoration: none; font-size: 15px;
+      text-decoration: none; font-size: 14px;
     }
-    .status { font-size: 13px; color: var(--cyan); text-align: center; min-height: 20px; }
+    .status { font-size: 12px; color: var(--cyan); text-align: center; min-height: 18px; }
+    .warn { font-size: 11px; color: #ffb86c; margin-top: 6px; text-align: center; }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <h1>Frame<span>Chop</span></h1>
-      <p>1/24s High-Speed Frame Interleaver &amp; Audio Chopper (Local Engine)</p>
+      <h1>1000 <span>knives</span></h1>
+      <p>High-Speed Frame Interleaver &amp; Audio Chopper (Mobile Optimized)</p>
     </header>
 
     <!-- Step 1: Video Inputs -->
     <div class="card">
-      <div class="card-title">1. Load Videos (Auto-Locked Duration)</div>
+      <div class="card-title">1. Load Videos</div>
       <div class="grid-2">
         <div class="upload-box">
           <label for="fileA">Video A (Base)</label>
@@ -110,18 +111,37 @@
           <div class="meta-info" id="infoD">Optional</div>
         </div>
       </div>
+      <div class="warn">※スマホでは短い動画（数秒〜15秒程度）を選ぶと動作が軽くなります</div>
     </div>
 
     <!-- Step 2: Trim & Sync Settings -->
     <div class="card">
-      <div class="card-title">2. Trim Range &amp; Chop Settings</div>
+      <div class="card-title">2. Trim &amp; Performance Settings</div>
+
+      <div class="grid-2">
+        <div class="control-row">
+          <label><span>解像度 (スマホは480p推奨)</span></label>
+          <select id="resolutionMode">
+            <option value="480" selected>480p (軽量・スマホ推奨)</option>
+            <option value="720">720p (標準)</option>
+            <option value="1080">1080p (PC向け・重い)</option>
+          </select>
+        </div>
+        <div class="control-row">
+          <label><span>FPS (スマホは12fps推奨)</span></label>
+          <select id="fpsMode">
+            <option value="12" selected>12 fps (軽量・高速)</option>
+            <option value="24">24 fps (1/24s・重い)</option>
+          </select>
+        </div>
+      </div>
 
       <div class="control-row">
         <label>
-          <span>Output Duration (Locked for all clips)</span>
-          <strong id="durVal">3.0s (72 frames @ 24fps)</strong>
+          <span>Output Duration</span>
+          <strong id="durVal">3.0s (36 frames @ 12fps)</strong>
         </label>
-        <input type="range" id="durationRange" min="1" max="10" step="0.5" value="3" />
+        <input type="range" id="durationRange" min="1" max="8" step="0.5" value="3" />
       </div>
 
       <div class="grid-2">
@@ -147,9 +167,9 @@
         <div class="control-row">
           <label><span>Switch Interval</span></label>
           <select id="frameStep">
-            <option value="1">1 Frame (1/24s - Ultra Fast)</option>
-            <option value="2">2 Frames (1/12s - Fast)</option>
-            <option value="4">4 Frames (1/6s - Strobe)</option>
+            <option value="1">1 Frame (Ultra Fast)</option>
+            <option value="2">2 Frames (Fast)</option>
+            <option value="4">4 Frames (Strobe)</option>
           </select>
         </div>
         <div class="control-row">
@@ -165,9 +185,9 @@
       <div class="control-row" style="margin-bottom:0;">
         <label><span>Audio Chop Mode</span></label>
         <select id="audioMode">
-          <option value="chop">Sync Audio Chop (Micro-Fade Anti-Click)</option>
-          <option value="baseA">Keep Video A Audio Only (Smooth Beat)</option>
-          <option value="mute">Mute Audio (For External Music)</option>
+          <option value="chop">Sync Audio Chop (Micro-Fade)</option>
+          <option value="baseA">Keep Video A Audio Only</option>
+          <option value="mute">Mute Audio (最軽量)</option>
         </select>
       </div>
     </div>
@@ -179,15 +199,14 @@
       <div class="status" id="statusText" style="margin-top:10px;"></div>
 
       <div class="preview-area" style="margin-top:12px;">
-        <canvas id="workCanvas" width="720" height="1280"></canvas>
+        <canvas id="workCanvas" width="360" height="640"></canvas>
         <video id="resultVideo" controls playsinline></video>
-        <a id="downloadLink" class="download-btn" download="FrameChop_Output.webm">Download Chopped Video</a>
+        <a id="downloadLink" class="download-btn" download="1000knives_output.webm">Download Video</a>
       </div>
     </div>
   </div>
 
   <script>
-    const FPS = 24;
     const slots = ['A', 'B', 'C', 'D'];
     const videos = {};
     const audioBuffers = {};
@@ -196,17 +215,34 @@
     const renderBtn = document.getElementById('renderBtn');
     const statusText = document.getElementById('statusText');
     const canvas = document.getElementById('workCanvas');
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { alpha: false });
     const resultVideo = document.getElementById('resultVideo');
     const downloadLink = document.getElementById('downloadLink');
-
-    // UI Sliders update
     const durationRange = document.getElementById('durationRange');
-    durationRange.addEventListener('input', () => {
+    const fpsMode = document.getElementById('fpsMode');
+    const resolutionMode = document.getElementById('resolutionMode');
+
+    function updateDurationLabel() {
       const sec = parseFloat(durationRange.value);
-      document.getElementById('durVal').textContent = `${sec.toFixed(1)}s (${Math.round(sec * FPS)} frames @ 24fps)`;
+      const fps = parseInt(fpsMode.value, 10);
+      document.getElementById('durVal').textContent = `${sec.toFixed(1)}s (${Math.round(sec * fps)} frames @ ${fps}fps)`;
       updateMaxOffsets();
-    });
+    }
+
+    function updateCanvasSize() {
+      const vid = videos['A'];
+      if (!vid) return;
+      const maxDim = parseInt(resolutionMode.value, 10);
+      const w = vid.videoWidth || 360;
+      const h = vid.videoHeight || 640;
+      const scale = Math.min(1, maxDim / Math.max(w, h));
+      canvas.width = Math.max(2, Math.round((w * scale) / 2) * 2);
+      canvas.height = Math.max(2, Math.round((h * scale) / 2) * 2);
+    }
+
+    durationRange.addEventListener('input', updateDurationLabel);
+    fpsMode.addEventListener('change', updateDurationLabel);
+    resolutionMode.addEventListener('change', updateCanvasSize);
 
     slots.forEach(s => {
       const range = document.getElementById(`start${s}`);
@@ -230,26 +266,25 @@
 
         await new Promise((res) => {
           vid.onloadedmetadata = () => res();
+          vid.onerror = () => res();
         });
 
         videos[s] = vid;
-        info.textContent = `${file.name.slice(0, 18)} (${vid.duration.toFixed(1)}s)`;
+        info.textContent = `${file.name.slice(0, 14)} (${(vid.duration || 0).toFixed(1)}s)`;
 
-        // Match canvas aspect ratio to Video A
-        if (s === 'A') {
-          const w = vid.videoWidth || 720;
-          const h = vid.videoHeight || 1280;
-          const scale = Math.min(1, 1080 / Math.max(w, h));
-          canvas.width = Math.round(w * scale);
-          canvas.height = Math.round(h * scale);
-        }
+        if (s === 'A') updateCanvasSize();
 
-        // Decode audio track for micro-chopping
-        try {
-          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-          const arrBuf = await file.arrayBuffer();
-          audioBuffers[s] = await audioCtx.decodeAudioData(arrBuf);
-        } catch (err) {
+        // 音声デコードは失敗しても落ちないように保護（10MB超のファイルはスマホ負荷軽減のためスキップ警告）
+        if (document.getElementById('audioMode').value !== 'mute' && file.size < 25 * 1024 * 1024) {
+          try {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const arrBuf = await file.arrayBuffer();
+            audioBuffers[s] = await audioCtx.decodeAudioData(arrBuf);
+          } catch (err) {
+            audioBuffers[s] = null;
+            info.textContent += ' (音声スキップ)';
+          }
+        } else {
           audioBuffers[s] = null;
         }
 
@@ -261,7 +296,7 @@
     function updateMaxOffsets() {
       const dur = parseFloat(durationRange.value);
       slots.forEach(s => {
-        if (videos[s]) {
+        if (videos[s] && videos[s].duration) {
           const maxStart = Math.max(0, videos[s].duration - dur);
           const slider = document.getElementById(`start${s}`);
           slider.max = maxStart.toFixed(1);
@@ -276,22 +311,37 @@
     function checkReady() {
       if (videos['A'] && videos['B']) {
         renderBtn.disabled = false;
-        renderBtn.textContent = 'Generate 1/24s FrameChop Video';
+        renderBtn.textContent = 'Generate 1000 knives Video';
       }
     }
 
+    // タイムアウト付きシーク（スマホでフリーズするのを防ぐ）
     function seekVideo(vid, time) {
       return new Promise((resolve) => {
-        if (Math.abs(vid.currentTime - time) < 0.005) {
+        const clamped = Math.min(time, Math.max(0, (vid.duration || 1) - 0.01));
+        if (Math.abs(vid.currentTime - clamped) < 0.01) {
           resolve();
           return;
         }
+        let done = false;
+        const timer = setTimeout(() => {
+          if (!done) {
+            done = true;
+            vid.removeEventListener('seeked', onSeeked);
+            resolve();
+          }
+        }, 120); // 最大120ms待って次へ進む
+
         const onSeeked = () => {
-          vid.removeEventListener('seeked', onSeeked);
-          resolve();
+          if (!done) {
+            done = true;
+            clearTimeout(timer);
+            vid.removeEventListener('seeked', onSeeked);
+            resolve();
+          }
         };
         vid.addEventListener('seeked', onSeeked);
-        vid.currentTime = Math.min(time, Math.max(0, vid.duration - 0.01));
+        vid.currentTime = clamped;
       });
     }
 
@@ -325,13 +375,13 @@
       return seq;
     }
 
-    function createChoppedAudioBuffer(seq, durationSec, mode) {
+    function createChoppedAudioBuffer(seq, durationSec, mode, fps) {
       if (mode === 'mute' || !audioCtx) return null;
       const sampleRate = audioCtx.sampleRate;
       const totalSamples = Math.floor(durationSec * sampleRate);
       const outBuf = audioCtx.createBuffer(2, totalSamples, sampleRate);
-      const frameSamples = Math.floor(sampleRate / FPS);
-      const fadeSamples = Math.min(Math.floor(sampleRate * 0.002), Math.floor(frameSamples / 4)); // 2ms micro-fade
+      const frameSamples = Math.floor(sampleRate / fps);
+      const fadeSamples = Math.min(Math.floor(sampleRate * 0.002), Math.floor(frameSamples / 4));
 
       const offsets = {};
       slots.forEach(s => { offsets[s] = parseFloat(document.getElementById(`start${s}`).value); });
@@ -341,7 +391,7 @@
         const srcBuf = audioBuffers[key];
         if (!srcBuf) continue;
 
-        const srcStartSample = Math.floor((offsets[key] + f / FPS) * sampleRate);
+        const srcStartSample = Math.floor((offsets[key] + f / fps) * sampleRate);
         const dstStartSample = f * frameSamples;
 
         for (let ch = 0; ch < 2; ch++) {
@@ -350,8 +400,6 @@
 
           for (let i = 0; i < frameSamples && (dstStartSample + i) < totalSamples; i++) {
             let sample = (srcStartSample + i) < srcData.length ? srcData[srcStartSample + i] : 0;
-
-            // Apply 2ms anti-click envelope when chopping between clips
             if (mode === 'chop') {
               if (i < fadeSamples) sample *= (i / fadeSamples);
               else if (i > frameSamples - fadeSamples) sample *= ((frameSamples - i) / fadeSamples);
@@ -369,9 +417,12 @@
       downloadLink.style.display = 'none';
       canvas.style.display = 'block';
 
+      const fps = parseInt(fpsMode.value, 10);
+      updateCanvasSize();
+
       const activeKeys = slots.filter(s => Boolean(videos[s]));
       const durationSec = parseFloat(durationRange.value);
-      const totalFrames = Math.round(durationSec * FPS);
+      const totalFrames = Math.round(durationSec * fps);
       const step = parseInt(document.getElementById('frameStep').value, 10);
       const pattern = document.getElementById('patternMode').value;
       const audioMode = document.getElementById('audioMode').value;
@@ -379,12 +430,11 @@
       const offsets = {};
       activeKeys.forEach(k => { offsets[k] = parseFloat(document.getElementById(`start${k}`).value); });
 
-      statusText.textContent = 'Building 1/24s chop timeline...';
+      statusText.textContent = 'タイムラインを作成中...';
       const seq = buildSequence(activeKeys, totalFrames, step, pattern);
-      const choppedAudio = createChoppedAudioBuffer(seq, durationSec, audioMode);
+      const choppedAudio = createChoppedAudioBuffer(seq, durationSec, audioMode, fps);
 
-      // Setup MediaRecorder stream
-      const canvasStream = canvas.captureStream(FPS);
+      const canvasStream = canvas.captureStream(fps);
       const combinedStream = new MediaStream(canvasStream.getVideoTracks());
 
       let audioSource = null;
@@ -397,11 +447,14 @@
         dest.stream.getAudioTracks().forEach(t => combinedStream.addTrack(t));
       }
 
-      const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
-        ? 'video/webm;codecs=vp9,opus'
-        : 'video/webm';
+      let mimeType = 'video/webm';
+      if (MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')) {
+        mimeType = 'video/webm;codecs=vp8,opus';
+      } else if (MediaRecorder.isTypeSupported('video/mp4')) {
+        mimeType = 'video/mp4';
+      }
 
-      const recorder = new MediaRecorder(combinedStream, { mimeType, videoBitsPerSecond: 8000000 });
+      const recorder = new MediaRecorder(combinedStream, { mimeType, videoBitsPerSecond: 2500000 });
       const chunks = [];
       recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
 
@@ -412,19 +465,18 @@
       recorder.start();
       if (audioSource) audioSource.start();
 
-      const frameDurationMs = 1000 / FPS;
+      const frameDurationMs = 1000 / fps;
 
       for (let f = 0; f < totalFrames; f++) {
         const frameStartPerf = performance.now();
         const key = seq[f];
         const vid = videos[key];
-        const targetTime = offsets[key] + (f / FPS);
+        const targetTime = offsets[key] + (f / fps);
 
         await seekVideo(vid, targetTime);
 
-        // Draw frame covering canvas (aspect-fill)
-        const vw = vid.videoWidth;
-        const vh = vid.videoHeight;
+        const vw = vid.videoWidth || canvas.width;
+        const vh = vid.videoHeight || canvas.height;
         const scale = Math.max(canvas.width / vw, canvas.height / vh);
         const dw = vw * scale;
         const dh = vh * scale;
@@ -435,9 +487,8 @@
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(vid, dx, dy, dw, dh);
 
-        statusText.textContent = `Rendering Frame ${f + 1} / ${totalFrames} (${Math.round(((f + 1) / totalFrames) * 100)}%)`;
+        statusText.textContent = `レンダリング中: ${f + 1} / ${totalFrames} (${Math.round(((f + 1) / totalFrames) * 100)}%)`;
 
-        // Pace recording to real-time 24fps so audio & video stay locked
         const elapsed = performance.now() - frameStartPerf;
         if (elapsed < frameDurationMs) {
           await new Promise(r => setTimeout(r, frameDurationMs - elapsed));
@@ -456,8 +507,9 @@
       resultVideo.src = outUrl;
       resultVideo.style.display = 'block';
       downloadLink.href = outUrl;
+      downloadLink.download = mimeType.includes('mp4') ? '1000knives_output.mp4' : '1000knives_output.webm';
       downloadLink.style.display = 'block';
-      statusText.textContent = 'Done! Preview above or click Download.';
+      statusText.textContent = '完了！上でプレビューするかDownloadを押してください。';
       renderBtn.disabled = false;
     });
   </script>
