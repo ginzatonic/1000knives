@@ -201,7 +201,7 @@
       <div class="preview-area" style="margin-top:12px;">
         <canvas id="workCanvas" width="360" height="640"></canvas>
         <video id="resultVideo" controls playsinline></video>
-        <a id="downloadLink" class="download-btn" download="1000knives_output.webm">Download Video</a>
+        <a id="downloadLink" class="download-btn" download="1000knives_output.mp4">Download Video</a>
       </div>
     </div>
   </div>
@@ -491,11 +491,16 @@
         dest.stream.getAudioTracks().forEach(t => combinedStream.addTrack(t));
       }
 
+      // MP4 を最優先し、非対応ブラウザでは WebM にフォールバック
       let mimeType = 'video/webm';
-      if (MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')) {
-        mimeType = 'video/webm;codecs=vp8,opus';
+      if (MediaRecorder.isTypeSupported('video/mp4;codecs=avc1.42E01E,mp4a.40.2')) {
+        mimeType = 'video/mp4;codecs=avc1.42E01E,mp4a.40.2';
+      } else if (MediaRecorder.isTypeSupported('video/mp4;codecs=avc1,mp4a.40.2')) {
+        mimeType = 'video/mp4;codecs=avc1,mp4a.40.2';
       } else if (MediaRecorder.isTypeSupported('video/mp4')) {
         mimeType = 'video/mp4';
+      } else if (MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')) {
+        mimeType = 'video/webm;codecs=vp8,opus';
       }
 
       const recorder = new MediaRecorder(combinedStream, { mimeType, videoBitsPerSecond: 2500000 });
@@ -506,7 +511,8 @@
         recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType }));
       });
 
-      recorder.start();
+      // スマホでのMP4書き出し安定化のため100msごとにチャンク出力
+      recorder.start(100);
       if (audioSource) audioSource.start();
 
       const frameDurationMs = 1000 / fps;
@@ -546,14 +552,16 @@
 
       const blob = await recordingDone;
       const outUrl = URL.createObjectURL(blob);
+      const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
 
       canvas.style.display = 'none';
       resultVideo.src = outUrl;
       resultVideo.style.display = 'block';
       downloadLink.href = outUrl;
-      downloadLink.download = mimeType.includes('mp4') ? '1000knives_output.mp4' : '1000knives_output.webm';
+      downloadLink.download = `1000knives_output.${ext}`;
+      downloadLink.textContent = `Download Video (.${ext.toUpperCase()})`;
       downloadLink.style.display = 'block';
-      statusText.textContent = '完了！上でプレビューするかDownloadを押してください。';
+      statusText.textContent = `完了！(${ext.toUpperCase()}) 上でプレビューするかDownloadを押してください。`;
       renderBtn.disabled = false;
     });
   </script>
