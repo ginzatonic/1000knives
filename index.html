@@ -222,6 +222,11 @@
     const fpsMode = document.getElementById('fpsMode');
     const resolutionMode = document.getElementById('resolutionMode');
 
+    // ブラウザのデコードサボりを防ぐための極小・透明コンテナをDOMに配置
+    const hiddenVideoContainer = document.createElement('div');
+    hiddenVideoContainer.style.cssText = 'position:fixed; left:-9999px; top:0; width:1px; height:1px; overflow:hidden; opacity:0.01; pointer-events:none;';
+    document.body.appendChild(hiddenVideoContainer);
+
     function updateDurationLabel() {
       const sec = parseFloat(durationRange.value);
       const fps = parseInt(fpsMode.value, 10);
@@ -257,24 +262,49 @@
         const info = document.getElementById(`info${s}`);
         info.textContent = 'Loading...';
 
+        // 以前の動画要素があれば削除
+        if (videos[s]) {
+          hiddenVideoContainer.removeChild(videos[s]);
+        }
+
         const url = URL.createObjectURL(file);
         const vid = document.createElement('video');
         vid.src = url;
         vid.muted = true;
         vid.playsInline = true;
+        vid.setAttribute('playsinline', '');
+        vid.setAttribute('webkit-playsinline', '');
         vid.preload = 'auto';
 
+        // DOMに追加してデコーダーを有効化
+        hiddenVideoContainer.appendChild(vid);
+
         await new Promise((res) => {
-          vid.onloadedmetadata = () => res();
-          vid.onerror = () => res();
+          const onReady = () => {
+            vid.removeEventListener('loadeddata', onReady);
+            vid.removeEventListener('error', onReady);
+            res();
+          };
+          vid.addEventListener('loadeddata', onReady);
+          vid.addEventListener('error', onReady);
+          vid.load();
         });
+
+        // スマホ向け：一度一瞬だけ再生→停止してデコーダーをウォームアップ
+        try {
+          await vid.play();
+          vid.pause();
+          vid.currentTime = 0;
+        } catch (err) {
+          // 自動再生ブロックされても続行
+        }
 
         videos[s] = vid;
         info.textContent = `${file.name.slice(0, 14)} (${(vid.duration || 0).toFixed(1)}s)`;
 
         if (s === 'A') updateCanvasSize();
 
-        // 音声デコードは失敗しても落ちないように保護（10MB超のファイルはスマホ負荷軽減のためスキップ警告）
+        // 音声デコードは失敗しても落ちないように保護（25MB超はスキップ）
         if (document.getElementById('audioMode').value !== 'mute' && file.size < 25 * 1024 * 1024) {
           try {
             if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -315,24 +345,17 @@
       }
     }
 
-    // タイムアウト付きシーク（スマホでフリーズするのを防ぐ）
+    // デコード完了までしっかり待つシーク関数（スマホ向けタイムアウト800ms）
     function seekVideo(vid, time) {
       return new Promise((resolve) => {
-        const clamped = Math.min(time, Math.max(0, (vid.duration || 1) - 0.01));
-        if (Math.abs(vid.currentTime - clamped) < 0.01) {
+        const clamped = Math.min(time, Math.max(0, (vid.duration || 1) - 0.05));
+        if (Math.abs(vid.currentTime - clamped) < 0.01 && vid.readyState >= 2) {
           resolve();
           return;
         }
-        let done = false;
-        const timer = setTimeout(() => {
-          if (!done) {
-            done = true;
-            vid.removeEventListener('seeked', onSeeked);
-            resolve();
-          }
-        }, 120); // 最大120ms待って次へ進む
 
-        const onSeeked = () => {
+        let done = false;
+        const finish = () => {
           if (!done) {
             done = true;
             clearTimeout(timer);
@@ -340,6 +363,17 @@
             resolve();
           }
         };
+
+        const timer = setTimeout(finish, 800);
+
+        const onSeeked = () => {
+          if (vid.readyState >= 2) {
+            requestAnimationFrame(() => finish());
+          } else {
+            vid.addEventListener('canplay', () => requestAnimationFrame(() => finish()), { once: true });
+          }
+        };
+
         vid.addEventListener('seeked', onSeeked);
         vid.currentTime = clamped;
       });
@@ -417,10 +451,20 @@
       downloadLink.style.display = 'none';
       canvas.style.display = 'block';
 
+      const activeKeys = slots.filter(s => Boolean(videos[s]));
+
+      // クリック操作に紐付けて全動画を一度ウォームアップ
+      statusText.textContent = '動画を準備中...';
+      for (const k of activeKeys) {
+        try {
+          await videos[k].play();
+          videos[k].pause();
+        } catch (e) {}
+      }
+
       const fps = parseInt(fpsMode.value, 10);
       updateCanvasSize();
 
-      const activeKeys = slots.filter(s => Boolean(videos[s]));
       const durationSec = parseFloat(durationRange.value);
       const totalFrames = Math.round(durationSec * fps);
       const step = parseInt(document.getElementById('frameStep').value, 10);
