@@ -3,93 +3,386 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>1000 knives - Frame Interleaver & Audio Chopper</title>
+  <title>1000 knives — Frame Interleaver &amp; Audio Chopper</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%2308080a'/><path d='M3 16c3.5-6.2 8.2-9.5 13-9.5S25.5 9.8 29 16c-3.5 6.2-8.2 9.5-13 9.5S6.5 22.2 3 16z' fill='none' stroke='%23f0f0f0' stroke-width='2'/><circle cx='16' cy='16' r='5.5' fill='%2300ff99'/><circle cx='16' cy='16' r='2.4' fill='%2308080a'/><rect x='18' y='12.5' width='2' height='2' fill='%23f0f0f0'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0d0e12;
-      --card: #161821;
-      --border: #2a2e3d;
-      --accent: #ff2e63;
-      --accent-hover: #ff4777;
-      --cyan: #08d9d6;
-      --text: #f1f3f5;
-      --muted: #8b92a5;
+      --bg: #08080a;
+      --surface: rgba(12, 12, 16, 0.88);
+      --surface-elevated: rgba(24, 24, 32, 0.95);
+      --border: rgba(255, 255, 255, 0.24);
+      --border-strong: rgba(255, 255, 255, 0.7);
+      --accent: #00ff99;
+      --accent-2: #ff0055;
+      --text: #f0f0f0;
+      --muted: #9a9aa6;
+      --radius: 0px;
     }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+    * {
+      box-sizing: border-box;
+      font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    }
+
     body {
-      margin: 0; padding: 14px; background: var(--bg); color: var(--text);
-      display: flex; flex-direction: column; align-items: center; min-height: 100vh;
+      margin: 0;
+      padding: 20px 14px 64px;
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
     }
-    .container { width: 100%; max-width: 720px; }
-    header { text-align: center; margin-bottom: 18px; }
-    header h1 { margin: 0; font-size: 28px; letter-spacing: 2px; text-transform: uppercase; }
-    header h1 span { color: var(--accent); }
-    header p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+
+    /* フルーツ形がなんとなく見えるモザイク背景 */
+    .fruit-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      pointer-events: none;
+      overflow: hidden;
+      background: var(--bg);
+    }
+    .fruit-bg canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      filter: blur(6px) contrast(1.15) saturate(1.25);
+      opacity: 0.42;
+      transform: scale(1.04);
+    }
+    /* スキャンライン＆グリッド */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(0, 0, 0, 0.22) 0px,
+          rgba(0, 0, 0, 0.22) 1px,
+          transparent 1px,
+          transparent 3px
+        ),
+        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px),
+        linear-gradient(0deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 100% 3px, 18px 18px, 18px 18px;
+    }
+
+    .container { width: 100%; max-width: 760px; position: relative; }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      border-bottom: 1px dashed var(--border);
+      padding-bottom: 8px;
+    }
+    .sys-tag {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    header {
+      margin-bottom: 22px;
+      padding: 16px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      box-shadow: 4px 4px 0 rgba(255, 255, 255, 0.12);
+    }
+    .header-kicker {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11px;
+      color: var(--accent);
+      letter-spacing: 1.5px;
+      margin-bottom: 4px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 26px;
+      letter-spacing: 0.5px;
+      font-weight: 900;
+      line-height: 1.2;
+      color: var(--text);
+      text-shadow: 2px 0 rgba(255, 0, 85, 0.65), -2px 0 rgba(0, 255, 153, 0.55);
+      text-transform: uppercase;
+    }
+    header h1 span {
+      font-family: "IBM Plex Mono", monospace;
+      background: var(--text);
+      color: #000;
+      padding: 0 6px;
+      margin: 0 2px;
+      text-shadow: none;
+    }
+    header p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+      font-family: "IBM Plex Mono", "Noto Sans JP", monospace;
+    }
 
     .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 16px; margin-bottom: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.65);
     }
-    .card-title { font-size: 13px; font-weight: 700; color: var(--cyan); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .card-title {
+      font-family: "IBM Plex Mono", "Noto Sans JP", monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 14px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
 
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
 
     .upload-box {
-      border: 2px dashed var(--border); border-radius: 10px; padding: 12px;
-      text-align: center; transition: 0.2s; background: #11131a;
+      border: 1px dashed var(--border-strong);
+      padding: 14px 12px;
+      text-align: center;
+      background: rgba(0, 0, 0, 0.55);
     }
-    .upload-box:hover { border-color: var(--accent); }
-    .upload-box label { display: block; font-weight: 600; margin-bottom: 6px; cursor: pointer; font-size: 14px; }
-    .upload-box input[type="file"] { width: 100%; font-size: 12px; color: var(--muted); }
-    .meta-info { font-size: 11px; color: var(--muted); margin-top: 6px; min-height: 16px; word-break: break-all; }
+    .upload-box:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-style: solid;
+    }
+    .upload-box label {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--text);
+      font-family: "IBM Plex Mono", "Noto Sans JP", monospace;
+    }
+    .upload-box input[type="file"] {
+      width: 100%;
+      font-size: 11px;
+      color: var(--muted);
+      font-family: "IBM Plex Mono", monospace;
+    }
+    .meta-info {
+      font-family: "IBM Plex Mono", "Noto Sans JP", monospace;
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 6px;
+      min-height: 14px;
+      word-break: break-all;
+    }
+    .warn {
+      font-family: "IBM Plex Mono", "Noto Sans JP", monospace;
+      font-size: 10px;
+      color: #ffb86c;
+      margin-top: 10px;
+      text-align: center;
+    }
 
     .control-row { margin-bottom: 12px; }
-    .control-row label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; color: #d0d5e2; }
-    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
-    input[type="range"]:disabled { opacity: 0.35; cursor: not-allowed; }
+    .control-row label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 5px;
+      color: var(--text);
+    }
+    .control-row label strong {
+      font-family: "IBM Plex Mono", monospace;
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 11px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    input[type="range"]:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
     select {
-      width: 100%; padding: 10px; border-radius: 8px; background: #11131a;
-      color: var(--text); border: 1px solid var(--border); font-size: 13px;
+      width: 100%;
+      padding: 8px 10px;
+      background: #000;
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      outline: none;
+      font-family: "IBM Plex Mono", "Noto Sans JP", monospace;
+    }
+    select:focus {
+      border-color: var(--text);
     }
 
     .btn-primary {
-      width: 100%; padding: 15px; border: none; border-radius: 12px;
-      background: var(--accent); color: white; font-size: 15px; font-weight: 700;
-      cursor: pointer; transition: 0.2s; letter-spacing: 0.5px;
+      width: 100%;
+      padding: 13px;
+      border: 1px solid var(--text);
+      background: var(--text);
+      color: #000;
+      font-family: "IBM Plex Mono", "Noto Sans JP", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.5px;
+      box-shadow: 3px 3px 0 #ff0055;
     }
-    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
-    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary:hover:not(:disabled) {
+      background: #00ff99;
+      border-color: #00ff99;
+      box-shadow: 3px 3px 0 #fff;
+    }
+    .btn-primary:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
 
     .preview-area {
-      display: flex; flex-direction: column; align-items: center; gap: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
     }
-    canvas {
-      max-width: 100%; max-height: 320px; background: #000;
-      border-radius: 10px; border: 1px solid var(--border);
+    canvas#workCanvas {
+      max-width: 100%;
+      max-height: 360px;
+      background: #000;
+      border: 1px solid var(--border);
     }
     video#resultVideo {
-      width: 100%; max-height: 360px; border-radius: 10px; background: #000; display: none;
+      width: 100%;
+      max-height: 380px;
+      background: #000;
+      display: none;
+      border: 1px solid var(--border-strong);
+    }
+
+    .result-actions {
+      display: none;
+      width: 100%;
+      flex-direction: column;
+      gap: 8px;
     }
     .download-btn {
-      display: none; width: 100%; padding: 14px; text-align: center;
-      background: var(--cyan); color: #000; font-weight: 700; border-radius: 10px;
-      text-decoration: none; font-size: 14px;
+      display: block;
+      width: 100%;
+      padding: 12px;
+      text-align: center;
+      background: #00ff99;
+      color: #000;
+      font-weight: 700;
+      text-decoration: none;
+      font-size: 13px;
+      border: 1px solid #000;
+      font-family: "IBM Plex Mono", "Noto Sans JP", monospace;
     }
-    .status { font-size: 12px; color: var(--cyan); text-align: center; min-height: 18px; }
-    .warn { font-size: 11px; color: #ffb86c; margin-top: 6px; text-align: center; }
+    .btn-share-main {
+      width: 100%;
+      padding: 10px;
+      background: #000;
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      font-family: "IBM Plex Mono", "Noto Sans JP", monospace;
+    }
+    .btn-share-main:hover {
+      background: var(--text);
+      color: #000;
+    }
+    .btn-share {
+      width: 100%;
+      padding: 9px 10px;
+      background: #000;
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: center;
+      font-family: "IBM Plex Mono", "Noto Sans JP", monospace;
+    }
+    .btn-share:hover {
+      border-color: var(--text);
+      background: var(--surface-elevated);
+    }
+
+    .status {
+      font-family: "IBM Plex Mono", "Noto Sans JP", monospace;
+      font-size: 11px;
+      color: #00ff99;
+      text-align: center;
+      min-height: 16px;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 24px;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.7;
+      font-family: "IBM Plex Mono", "Noto Sans JP", monospace;
+      border-top: 1px dashed var(--border);
+      padding-top: 12px;
+    }
+    footer a {
+      color: var(--text);
+      font-weight: 700;
+      text-decoration: underline;
+    }
   </style>
 </head>
 <body>
+  <div class="fruit-bg" aria-hidden="true">
+    <canvas id="fruitBgCanvas" width="96" height="64"></canvas>
+  </div>
+  <div class="scanlines" aria-hidden="true"></div>
+
   <div class="container">
+    <div class="top-bar">
+      <span class="sys-tag" id="fruitTag">BG: LOADING...</span>
+      <span class="sys-tag">LOCAL CHOP · NO UPLOAD</span>
+    </div>
+
     <header>
+      <div class="header-kicker">1000 knives / Interleaver</div>
       <h1>1000 <span>knives</span></h1>
       <p>Video &amp; Image Frame Interleaver / Audio Chopper</p>
     </header>
 
     <!-- Step 1: Media Inputs -->
     <div class="card">
-      <div class="card-title">1. Load Videos or Images</div>
+      <div class="card-title"><span>1. Load Videos or Images</span></div>
       <div class="grid-2">
         <div class="upload-box">
           <label for="fileA">Slot A (Base - Video/Image)</label>
@@ -117,7 +410,7 @@
 
     <!-- Step 2: Trim & Sync Settings -->
     <div class="card">
-      <div class="card-title">2. Trim &amp; Performance Settings</div>
+      <div class="card-title"><span>2. Trim &amp; Performance Settings</span></div>
 
       <div class="grid-2">
         <div class="control-row">
@@ -195,31 +488,140 @@
 
     <!-- Step 3: Render & Export -->
     <div class="card">
-      <div class="card-title">3. Render &amp; Export</div>
+      <div class="card-title"><span>3. Render &amp; Export</span></div>
       <button class="btn-primary" id="renderBtn" disabled>Load Slot A &amp; B to Start</button>
       <div class="status" id="statusText" style="margin-top:10px;"></div>
 
       <div class="preview-area" style="margin-top:12px;">
         <canvas id="workCanvas" width="360" height="640"></canvas>
         <video id="resultVideo" controls playsinline></video>
-        <a id="downloadLink" class="download-btn" download="1000knives_output.mp4">Download Video</a>
+        <div class="result-actions" id="resultActions">
+          <a id="downloadLink" class="download-btn" download="1000knives_output.mp4">Download Video</a>
+          <button type="button" class="btn-share-main" id="shareNativeBtn">動画をシェア（OS共有シート）</button>
+          <button type="button" class="btn-share" id="copyTextBtn">テキストをコピー</button>
+        </div>
       </div>
     </div>
+
+    <footer>
+      1000 knives · By <a href="https://x.com/ginza_tonic" target="_blank" rel="noopener noreferrer">ginza_tonic</a> · 処理はお使いのブラウザ内で完結します。
+    </footer>
   </div>
 
   <script>
+    // 12種類のフルーツ背景（ランダム表示）
+    const FRUITS = [
+      { id: 'STRAWBERRY', bg: '#18050a', main: '#d62839', sub: '#ff6b7a', leaf: '#2d8a4e', type: 'berry' },
+      { id: 'LEMON',      bg: '#161404', main: '#f4d35e', sub: '#fff3a1', leaf: '#5c8a2f', type: 'citrus' },
+      { id: 'MELON',      bg: '#07140b', main: '#7cd992', sub: '#c4f5ce', leaf: '#2f6b41', type: 'round' },
+      { id: 'GRAPE',      bg: '#100618', main: '#7b2cbf', sub: '#c77dff', leaf: '#3a7d44', type: 'cluster' },
+      { id: 'ORANGE',     bg: '#1a0c04', main: '#ff7b00', sub: '#ffb703', leaf: '#386641', type: 'citrus' },
+      { id: 'KIWI',       bg: '#0b1406', main: '#70a83b', sub: '#d8f3a1', leaf: '#583d25', type: 'slice' },
+      { id: 'PEACH',      bg: '#1a0d0e', main: '#ff9b85', sub: '#ffd6ba', leaf: '#4d7c47', type: 'round' },
+      { id: 'BLUEBERRY',  bg: '#060a18', main: '#3a56b8', sub: '#8aa4ff', leaf: '#2d5a4c', type: 'cluster' },
+      { id: 'WATERMELON', bg: '#0c160a', main: '#e63946', sub: '#ff8fa3', leaf: '#2b9348', type: 'slice' },
+      { id: 'PINEAPPLE',  bg: '#171204', main: '#f0b429', sub: '#ffe082', leaf: '#2b7a4b', type: 'oval' },
+      { id: 'CHERRY',     bg: '#170408', main: '#b80f2e', sub: '#ff4d6d', leaf: '#2f7a44', type: 'pair' },
+      { id: 'DRAGONFRUIT',bg: '#170512', main: '#e01e7f', sub: '#f5f5f5', leaf: '#52b788', type: 'oval' }
+    ];
+
+    function renderRandomFruitMosaic() {
+      const fruit = FRUITS[Math.floor(Math.random() * FRUITS.length)];
+      document.getElementById('fruitTag').textContent = `BG: ${fruit.id}`;
+      const c = document.getElementById('fruitBgCanvas');
+      const cx = c.getContext('2d');
+      const w = c.width, h = c.height;
+
+      cx.fillStyle = fruit.bg;
+      cx.fillRect(0, 0, w, h);
+
+      const drawOne = (ox, oy, s) => {
+        cx.save();
+        cx.translate(ox, oy);
+        if (fruit.type === 'berry') {
+          cx.fillStyle = fruit.main;
+          cx.beginPath();
+          cx.moveTo(0, s);
+          cx.bezierCurveTo(-s, s * 0.2, -s * 0.9, -s * 0.8, 0, -s * 0.6);
+          cx.bezierCurveTo(s * 0.9, -s * 0.8, s, s * 0.2, 0, s);
+          cx.fill();
+          cx.fillStyle = fruit.leaf;
+          cx.fillRect(-s * 0.45, -s * 0.85, s * 0.9, s * 0.35);
+          cx.fillStyle = fruit.sub;
+          cx.fillRect(-s * 0.2, -s * 0.1, 2, 2);
+          cx.fillRect(s * 0.2, s * 0.15, 2, 2);
+        } else if (fruit.type === 'cluster') {
+          cx.fillStyle = fruit.main;
+          const pts = [[-0.4,-0.3],[0,-0.3],[0.4,-0.3],[-0.2,0.1],[0.2,0.1],[0,0.5]];
+          pts.forEach(([px, py]) => {
+            cx.beginPath(); cx.arc(px * s, py * s, s * 0.32, 0, Math.PI * 2); cx.fill();
+          });
+          cx.fillStyle = fruit.sub;
+          cx.beginPath(); cx.arc(-0.2 * s, -0.3 * s, s * 0.12, 0, Math.PI * 2); cx.fill();
+          cx.fillStyle = fruit.leaf;
+          cx.fillRect(-s * 0.1, -s * 0.85, s * 0.5, s * 0.25);
+        } else if (fruit.type === 'slice') {
+          cx.fillStyle = fruit.leaf;
+          cx.beginPath(); cx.arc(0, 0, s * 0.95, 0, Math.PI * 2); cx.fill();
+          cx.fillStyle = fruit.main;
+          cx.beginPath(); cx.arc(0, 0, s * 0.78, 0, Math.PI * 2); cx.fill();
+          cx.fillStyle = fruit.sub;
+          cx.beginPath(); cx.arc(0, 0, s * 0.32, 0, Math.PI * 2); cx.fill();
+        } else if (fruit.type === 'pair') {
+          cx.fillStyle = fruit.leaf;
+          cx.fillRect(-s * 0.08, -s * 0.9, s * 0.16, s * 0.7);
+          cx.fillStyle = fruit.main;
+          cx.beginPath(); cx.arc(-s * 0.4, s * 0.2, s * 0.42, 0, Math.PI * 2); cx.fill();
+          cx.beginPath(); cx.arc(s * 0.4, s * 0.3, s * 0.42, 0, Math.PI * 2); cx.fill();
+          cx.fillStyle = fruit.sub;
+          cx.beginPath(); cx.arc(-s * 0.5, s * 0.05, s * 0.14, 0, Math.PI * 2); cx.fill();
+        } else if (fruit.type === 'oval') {
+          cx.fillStyle = fruit.leaf;
+          cx.beginPath();
+          cx.moveTo(-s * 0.45, -s * 0.5);
+          cx.lineTo(0, -s * 1.15);
+          cx.lineTo(s * 0.45, -s * 0.5);
+          cx.fill();
+          cx.fillStyle = fruit.main;
+          cx.beginPath(); cx.ellipse(0, s * 0.15, s * 0.65, s * 0.8, 0, 0, Math.PI * 2); cx.fill();
+          cx.fillStyle = fruit.sub;
+          cx.beginPath(); cx.ellipse(0, s * 0.15, s * 0.32, s * 0.42, 0, 0, Math.PI * 2); cx.fill();
+        } else {
+          cx.fillStyle = fruit.main;
+          cx.beginPath(); cx.arc(0, 0, s * 0.85, 0, Math.PI * 2); cx.fill();
+          cx.fillStyle = fruit.sub;
+          cx.beginPath(); cx.arc(-s * 0.25, -s * 0.25, s * 0.28, 0, Math.PI * 2); cx.fill();
+          cx.fillStyle = fruit.leaf;
+          cx.beginPath(); cx.ellipse(s * 0.25, -s * 0.85, s * 0.35, s * 0.18, -0.4, 0, Math.PI * 2); cx.fill();
+        }
+        cx.restore();
+      };
+
+      drawOne(w * 0.18, h * 0.26, 15);
+      drawOne(w * 0.82, h * 0.22, 13);
+      drawOne(w * 0.50, h * 0.52, 20);
+      drawOne(w * 0.22, h * 0.82, 14);
+      drawOne(w * 0.84, h * 0.78, 16);
+    }
+    renderRandomFruitMosaic();
+
     const slots = ['A', 'B', 'C', 'D'];
     // mediaItems[s] = { type: 'video' | 'image', el: HTMLVideoElement | HTMLImageElement, duration: number }
     const mediaItems = {};
     const audioBuffers = {};
     let audioCtx = null;
+    let lastRenderedBlob = null;
+    let lastRenderedFilename = '1000knives_output.mp4';
 
     const renderBtn = document.getElementById('renderBtn');
     const statusText = document.getElementById('statusText');
     const canvas = document.getElementById('workCanvas');
     const ctx = canvas.getContext('2d', { alpha: false });
     const resultVideo = document.getElementById('resultVideo');
+    const resultActions = document.getElementById('resultActions');
     const downloadLink = document.getElementById('downloadLink');
+    const shareNativeBtn = document.getElementById('shareNativeBtn');
+    const copyTextBtn = document.getElementById('copyTextBtn');
     const durationRange = document.getElementById('durationRange');
     const fpsMode = document.getElementById('fpsMode');
     const resolutionMode = document.getElementById('resolutionMode');
@@ -228,6 +630,41 @@
     const hiddenVideoContainer = document.createElement('div');
     hiddenVideoContainer.style.cssText = 'position:fixed; left:-9999px; top:0; width:1px; height:1px; overflow:hidden; opacity:0.01; pointer-events:none;';
     document.body.appendChild(hiddenVideoContainer);
+
+    function updateShareButtonVisibility() {
+      if (!lastRenderedBlob) {
+        shareNativeBtn.style.display = 'none';
+        return;
+      }
+      const file = new File([lastRenderedBlob], lastRenderedFilename, { type: lastRenderedBlob.type });
+      const canShareFile = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+      shareNativeBtn.style.display = canShareFile ? 'block' : 'none';
+    }
+
+    copyTextBtn.addEventListener('click', async () => {
+      const text = `1000 knives で生成しました\n${window.location.href}`;
+      try {
+        await navigator.clipboard.writeText(text);
+        statusText.textContent = 'テキストをコピーしました。ダウンロードした動画を添付して投稿してください。';
+      } catch (e) {}
+    });
+
+    shareNativeBtn.addEventListener('click', async () => {
+      if (!lastRenderedBlob) return;
+      const text = `1000 knives で生成しました`;
+      const file = new File([lastRenderedBlob], lastRenderedFilename, { type: lastRenderedBlob.type });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: '1000 knives',
+            text: text
+          });
+        } catch (err) {
+          if (err.name === 'AbortError') return;
+        }
+      }
+    });
 
     function updateDurationLabel() {
       const sec = parseFloat(durationRange.value);
@@ -466,7 +903,7 @@
     renderBtn.addEventListener('click', async () => {
       renderBtn.disabled = true;
       resultVideo.style.display = 'none';
-      downloadLink.style.display = 'none';
+      resultActions.style.display = 'none';
       canvas.style.display = 'block';
 
       const activeKeys = slots.filter(s => Boolean(mediaItems[s]));
@@ -575,13 +1012,17 @@
       const outUrl = URL.createObjectURL(blob);
       const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
 
+      lastRenderedBlob = blob;
+      lastRenderedFilename = `1000knives_output.${ext}`;
+
       canvas.style.display = 'none';
       resultVideo.src = outUrl;
       resultVideo.style.display = 'block';
       downloadLink.href = outUrl;
-      downloadLink.download = `1000knives_output.${ext}`;
+      downloadLink.download = lastRenderedFilename;
       downloadLink.textContent = `Download Video (.${ext.toUpperCase()})`;
-      downloadLink.style.display = 'block';
+      resultActions.style.display = 'flex';
+      updateShareButtonVisibility();
       statusText.textContent = `完了！(${ext.toUpperCase()}) 上でプレビューするかDownloadを押してください。`;
       renderBtn.disabled = false;
     });
